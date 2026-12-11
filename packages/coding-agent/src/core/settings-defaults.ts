@@ -15,11 +15,13 @@ export const SETTINGS_DEFAULTS = {
 		reserveTokens: 16384,
 		skipPrompt: false,
 	},
+	// Decipher-neural: up to 100 retries, 1 s, 2 s ... 10 s linearly, then doubling from 10 s, capped at 5 minutes.
 	retry: {
 		enabled: true,
-		maxRetries: 3,
-		baseDelayMs: 2000,
-		maxAgentDelayMs: DEFAULT_MAX_AGENT_RETRY_DELAY_MS,
+		maxRetries: 100,
+		baseDelayMs: 1000,
+		linearRetries: 10,
+		maxAgentDelayMs: 5 * DEFAULT_MAX_AGENT_RETRY_DELAY_MS,
 		provider: {
 			maxRetryDelayMs: 60000,
 		},

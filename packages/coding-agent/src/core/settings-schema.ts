@@ -62,6 +62,12 @@ const RetrySettingsSchema = Type.Object({
 		}),
 	),
 	maxAgentDelayMs: Type.Optional(Type.Number({ default: SETTINGS_DEFAULTS.retry.maxAgentDelayMs })),
+	linearRetries: Type.Optional(
+		Type.Number({
+			description: "Attempts that wait linearly (base, 2x, 3x ...) before the wait starts doubling.",
+			default: SETTINGS_DEFAULTS.retry.linearRetries,
+		}),
+	),
 	provider: Type.Optional(ProviderRetrySettingsSchema),
 	maxDelayMs: Type.Optional(
 		Type.Number({

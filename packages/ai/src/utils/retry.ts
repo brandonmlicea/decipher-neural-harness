@@ -177,6 +177,11 @@ const RETRYABLE_PROVIDER_ERROR_PATTERN = buildProviderErrorPattern([
 	// gRPC based providers (e.g. NVIDIA NIM)
 	"ResourceExhausted",
 
+	// Decipher-neural's local engine: a reply cut or garbled while it restarts.
+	"unexpected end of json",
+	"is not valid json",
+	"empty response",
+
 	// Sign in with ChatGPT: usage or user data temporarily unavailable. Usage
 	// failures can arrive mid-stream without an HTTP 503 in the message.
 	"subscription_sharing_usage_unavailable",
@@ -198,12 +203,27 @@ export interface RetryPolicy {
 	baseDelayMs: number;
 	/** Optional cap for agent-level retry delays in ms. Defaults to 60 seconds. */
 	maxAgentDelayMs?: number;
+	/**
+	 * Decipher-neural: the first `linearRetries` attempts wait linearly (base, 2x base, 3x base, ...); after them the
+	 * wait doubles from the last linear one, capped at `maxAgentDelayMs`. 0 keeps pi's plain exponential schedule.
+	 */
+	linearRetries?: number;
 }
 
 export const DEFAULT_MAX_AGENT_RETRY_DELAY_MS = 60_000;
 
-export function retryDelayMs(policy: Pick<RetryPolicy, "baseDelayMs" | "maxAgentDelayMs">, attempt: number): number {
-	const delay = policy.baseDelayMs * 2 ** Math.max(0, attempt - 1);
+export function retryDelayMs(
+	policy: Pick<RetryPolicy, "baseDelayMs" | "maxAgentDelayMs" | "linearRetries">,
+	attempt: number,
+): number {
+	const linear = Math.max(0, policy.linearRetries ?? 0);
+	const n = Math.max(1, attempt);
+	const delay =
+		linear === 0
+			? policy.baseDelayMs * 2 ** (n - 1)
+			: n <= linear
+				? policy.baseDelayMs * n
+				: policy.baseDelayMs * linear * 2 ** (n - linear);
 	const safeDelay = Number.isSafeInteger(delay) ? delay : Number.MAX_SAFE_INTEGER;
 	return Math.min(safeDelay, policy.maxAgentDelayMs ?? DEFAULT_MAX_AGENT_RETRY_DELAY_MS);
 }

@@ -1,3 +1,39 @@
+# Decipher-neural harness
+
+A fork of [pi](https://github.com/badlogic/pi-mono) for one model only: **Decipher-neural**, a local deep-learning
+model served by its own engine. Same environment on every run; robust to an engine that restarts.
+
+```bash
+npm ci && npm run build
+node decipher/decipher.mjs                    # interactive, effort Max
+node decipher/decipher.mjs --effort low -p "Why does my loss go NaN at step 400?"
+```
+
+**Effort:** two levels only, `low` (thinking capped) and `max` (unlimited thinking, the default).
+
+**Same environment every run:** `decipher/decipher.config.json` is the single pinned config: URL, sampling
+(temperature 0.6, top_p 0.95, seed 0), context, retries, compaction and the allowed environment variables. Every run
+rewrites `~/.decipher-neural/agent/{models,settings}.json` from it, so your own pi settings never leak in. Only the
+allowed environment variables reach the harness and the tools it runs. Built-in providers are not loaded; Decipher-neural
+is the only model. It runs offline (no update checks, no model catalogue).
+
+**Retries, up to 100:** 1 s, 2 s ... 10 s (linear), then doubling from 10 s, capped at 5 minutes. They cover dropped
+connections, timeouts, 429/5xx/503, empty or malformed replies, and streams cut short. A context-length error is not
+retried; compaction handles it.
+
+**The engine:** set `DECIPHER_URL` (default `http://127.0.0.1:55821/v1`). To have the harness start the engine and
+restart it whenever it dies, also set `DECIPHER_ENGINE` (rsi-engine executable), `DECIPHER_MODEL` (.gguf),
+`DECIPHER_TOKENIZER` (tokenizer.json) and optionally `DECIPHER_ADAPTER`.
+
+**Check it:** `node decipher/test/mock-engine.mjs 55899 retry 6` stands in for an engine that fails six times in
+different ways. Run against it with `DECIPHER_CONFIG=decipher/test/test.config.json node decipher/decipher.mjs -p "Run
+echo hi with bash."` to see the linear-then-doubling waits, the pinned sampling and a tool call. Upstream tests that use
+pi's built-in providers or the `.pi` folder fail by design in this fork.
+
+MIT, as pi: Copyright (c) 2026 Earendil Inc.; Decipher-neural changes Copyright (c) 2026 the Decipher-neural authors.
+
+---
+
 <p align="center">
   <a href="https://pi.dev">
     <img alt="pi logo" src="https://pi.dev/logo-auto.svg" width="128">

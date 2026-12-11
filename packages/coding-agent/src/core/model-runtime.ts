@@ -69,6 +69,10 @@ import {
 } from "@earendil-works/pi-ai/utils/model-operations";
 import { getAgentDir } from "../config.ts";
 import { operationSignal, raceWithAbortSignal } from "../utils/abort.ts";
+
+/** The only provider this harness offers: Decipher-neural on its local engine. */
+export const DECIPHER_PROVIDER = "decipher-neural";
+
 import { AuthStorage as DefaultAuthStorage } from "./auth-storage.ts";
 import { PI_GOOGLE_AI_ULTRA_CLIENT } from "./client-identity.ts";
 import { ModelConfig } from "./model-config.ts";
@@ -227,22 +231,26 @@ export class ModelRuntime implements Models {
 				? new FileModelsStore(options.modelsStorePath ?? join(dirname(modelsPath), "models-store.json"))
 				: new InMemoryCodingAgentModelsStore());
 		const builtinModelDataGeneratedAt = builtinProviderCatalog.getBuiltinModelDataGeneratedAt();
+		// Decipher-neural harness: no built-in provider is loaded; the one provider comes from the pinned models.json
+		// (decipher/decipher.mjs writes it on every run).
 		const providers = [
 			...builtinProviderCatalog.builtinProviders(),
 			builtinProviderCatalog.googleAiUltraProvider(PI_GOOGLE_AI_ULTRA_CLIENT),
-		].map((provider) => {
-			if (provider.id === "radius") return provider;
-			// OpenRouter narrows the catalog to the models, limits and prices of the user's key.
-			if (provider.id === "openrouter") {
-				return withPersonalizedCatalog(
-					provider,
-					personalizeOpenRouterCatalog,
-					options.catalogBaseUrl,
-					builtinModelDataGeneratedAt,
-				);
-			}
-			return withRemoteCatalog(provider, options.catalogBaseUrl, builtinModelDataGeneratedAt);
-		});
+		]
+			.filter((provider) => provider.id === DECIPHER_PROVIDER)
+			.map((provider) => {
+				if (provider.id === "radius") return provider;
+				// OpenRouter narrows the catalog to the models, limits and prices of the user's key.
+				if (provider.id === "openrouter") {
+					return withPersonalizedCatalog(
+						provider,
+						personalizeOpenRouterCatalog,
+						options.catalogBaseUrl,
+						builtinModelDataGeneratedAt,
+					);
+				}
+				return withRemoteCatalog(provider, options.catalogBaseUrl, builtinModelDataGeneratedAt);
+			});
 		const runtime = new ModelRuntime(
 			credentials,
 			config,

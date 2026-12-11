@@ -1,0 +1,15 @@
+{
+	"comment": "Test only: the pinned config with tiny waits, so the retry schedule shows in seconds.",
+	"url": "http://127.0.0.1:55899/v1",
+	"model": "decipher-neural",
+	"effort": "max",
+	"contextWindow": 32768,
+	"maxTokens": 2048,
+	"temperature": 0.6,
+	"top_p": 0.95,
+	"seed": 0,
+	"retry": { "maxRetries": 8, "linearRetries": 3, "baseDelayMs": 50, "maxAgentDelayMs": 2000 },
+	"compaction": { "reserveTokens": 4096, "keepRecentTokens": 8192 },
+	"engine": { "port": 55899, "batch": 4, "context": 32768, "watchSeconds": 5 },
+	"envAllow": ["PATH", "Path", "PATHEXT", "SYSTEMROOT", "SystemRoot", "WINDIR", "COMSPEC", "HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "TEMP", "TMP", "TERM"]
+}
