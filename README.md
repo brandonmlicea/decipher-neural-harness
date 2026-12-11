@@ -25,6 +25,11 @@ retried; compaction handles it.
 restart it whenever it dies, also set `DECIPHER_ENGINE` (rsi-engine executable), `DECIPHER_MODEL` (.gguf),
 `DECIPHER_TOKENIZER` (tokenizer.json) and optionally `DECIPHER_ADAPTER`.
 
+**2M context:** set `DECIPHER_SPARSE` to the engine's sparse-attention config (recompute mode). The engine the harness
+starts then serves a 2,097,152-token context: every head attends to sinks and a recent window, a few selector heads
+summarize every older page, and the pages they pick are read again with the window before the answer. Give the config
+a window large enough for a normal conversation (e.g. 128 pages), so only long contexts take the recompute path.
+
 **Check it:** `node decipher/test/mock-engine.mjs 55899 retry 6` stands in for an engine that fails six times in
 different ways. Run against it with `DECIPHER_CONFIG=decipher/test/test.config.json node decipher/decipher.mjs -p "Run
 echo hi with bash."` to see the linear-then-doubling waits, the pinned sampling and a tool call. Upstream tests that use

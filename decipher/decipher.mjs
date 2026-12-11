@@ -16,6 +16,9 @@ import { fileURLToPath } from "node:url";
 const here = dirname(fileURLToPath(import.meta.url));
 const cfg = JSON.parse(readFileSync(process.env.DECIPHER_CONFIG || join(here, "decipher.config.json"), "utf8"));
 const url = process.env.DECIPHER_URL || cfg.url;
+// DECIPHER_SPARSE=<sparse config.json>: the engine's subquadratic sparse attention (recompute mode), a 2M context.
+const sparse = process.env.DECIPHER_SPARSE;
+const context = sparse ? 2097152 : cfg.contextWindow;
 
 // --effort low|max (the only two levels); everything else goes to pi unchanged.
 const args = process.argv.slice(2);
@@ -55,7 +58,7 @@ writeFileSync(
 							thinkingLevelMap: off,
 							input: ["text"],
 							cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
-							contextWindow: cfg.contextWindow,
+							contextWindow: context,
 							maxTokens: cfg.maxTokens,
 							samplingParams: sampling,
 						},
@@ -106,10 +109,11 @@ async function healthy() {
 function startEngine() {
 	const e = cfg.engine;
 	const engineEnv = { ...env, RSI_DEVICE: "gpu", RSI_BATCH: String(e.batch), RSI_PREALLOC: "1" };
+	if (sparse) engineEnv.RSI_SPARSE = sparse;
 	if (process.env.DECIPHER_ADAPTER) engineEnv.RSI_LORA = process.env.DECIPHER_ADAPTER;
 	engine = spawn(
 		process.env.DECIPHER_ENGINE,
-		["serve", process.env.DECIPHER_MODEL, process.env.DECIPHER_TOKENIZER, String(e.port), String(e.context)],
+		["serve", process.env.DECIPHER_MODEL, process.env.DECIPHER_TOKENIZER, String(e.port), String(sparse ? 2097152 : e.context)],
 		{ env: engineEnv, stdio: "ignore", windowsHide: true },
 	);
 	engine.on("exit", (code) => {
