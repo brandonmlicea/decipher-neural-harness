@@ -17,8 +17,16 @@ const here = dirname(fileURLToPath(import.meta.url));
 const cfg = JSON.parse(readFileSync(process.env.DECIPHER_CONFIG || join(here, "decipher.config.json"), "utf8"));
 const url = process.env.DECIPHER_URL || cfg.url;
 // DECIPHER_SPARSE=<sparse config.json>: the engine's subquadratic sparse attention (recompute mode), a 2M context.
+// DECIPHER_CONTEXT=<tokens>: a smaller context than the pinned one (a computer without an NVIDIA card keeps the cache in
+// its own memory: 8192 needs about 3 GB beside the model). DECIPHER_DEVICE=gpu|cpu|auto: where the engine runs (auto,
+// the default: the card when it has room, else the processor).
 const sparse = process.env.DECIPHER_SPARSE;
-const context = sparse ? 2097152 : cfg.contextWindow;
+const context = sparse ? 2097152 : Number(process.env.DECIPHER_CONTEXT) || cfg.contextWindow;
+const device = process.env.DECIPHER_DEVICE || "auto";
+if (!["gpu", "cpu", "auto"].includes(device)) {
+	console.error(`decipher: DECIPHER_DEVICE is gpu, cpu or auto, not ${device}`);
+	process.exit(2);
+}
 
 // --effort low|max (the only two levels); everything else goes to pi unchanged.
 const args = process.argv.slice(2);
@@ -108,12 +116,16 @@ async function healthy() {
 }
 function startEngine() {
 	const e = cfg.engine;
-	const engineEnv = { ...env, RSI_DEVICE: "gpu", RSI_BATCH: String(e.batch), RSI_PREALLOC: "1" };
-	if (sparse) engineEnv.RSI_SPARSE = sparse;
+	const engineEnv = { ...env, RSI_DEVICE: device, RSI_BATCH: String(e.batch), RSI_PREALLOC: "1" };
+	// 2M as measured (12/11): the output head on the processor, so an 8 GB card holds the page summaries
+	if (sparse) {
+		engineEnv.RSI_SPARSE = sparse;
+		if (process.env.DECIPHER_HEAD_CPU !== "0") engineEnv.RSI_HEAD_CPU = "1";
+	}
 	if (process.env.DECIPHER_ADAPTER) engineEnv.RSI_LORA = process.env.DECIPHER_ADAPTER;
 	engine = spawn(
 		process.env.DECIPHER_ENGINE,
-		["serve", process.env.DECIPHER_MODEL, process.env.DECIPHER_TOKENIZER, String(e.port), String(sparse ? 2097152 : e.context)],
+		["serve", process.env.DECIPHER_MODEL, process.env.DECIPHER_TOKENIZER, String(e.port), String(sparse ? 2097152 : Number(process.env.DECIPHER_CONTEXT) || e.context)],
 		{ env: engineEnv, stdio: "ignore", windowsHide: true },
 	);
 	engine.on("exit", (code) => {

@@ -23,12 +23,15 @@ retried; compaction handles it.
 
 **The engine:** set `DECIPHER_URL` (default `http://127.0.0.1:55821/v1`). To have the harness start the engine and
 restart it whenever it dies, also set `DECIPHER_ENGINE` (rsi-engine executable), `DECIPHER_MODEL` (.gguf),
-`DECIPHER_TOKENIZER` (tokenizer.json) and optionally `DECIPHER_ADAPTER`.
+`DECIPHER_TOKENIZER` (tokenizer.json) and optionally `DECIPHER_ADAPTER`. `DECIPHER_DEVICE` (`auto`, the default: the
+card when it has room, else the processor; or `gpu`, `cpu`) chooses where it runs; on a computer without an NVIDIA
+driver use `cpu`, and a smaller `DECIPHER_CONTEXT` (e.g. 8192: the processor keeps the cache in its own memory).
 
 **2M context:** set `DECIPHER_SPARSE` to the engine's sparse-attention config (recompute mode). The engine the harness
 starts then serves a 2,097,152-token context: every head attends to sinks and a recent window, a few selector heads
 summarize every older page, and the pages they pick are read again with the window before the answer. Give the config
-a window large enough for a normal conversation (e.g. 128 pages), so only long contexts take the recompute path.
+a window large enough for a normal conversation (e.g. 128 pages), so only long contexts take the recompute path. As
+measured at 2M, the output head then runs on the processor (`DECIPHER_HEAD_CPU=0` keeps it on the card).
 
 **Check it:** `node decipher/test/mock-engine.mjs 55899 retry 6` stands in for an engine that fails six times in
 different ways. Run against it with `DECIPHER_CONFIG=decipher/test/test.config.json node decipher/decipher.mjs -p "Run
