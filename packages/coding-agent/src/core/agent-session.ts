@@ -121,6 +121,7 @@ import { ModelRegistry } from "./model-registry.ts";
 import type { ModelRuntime } from "./model-runtime.ts";
 import { NestedToolCallRunner } from "./nested-tool-calls.ts";
 import { expandPromptTemplate, type PromptTemplate } from "./prompt-templates.ts";
+import { isRepeatedCall, REPEAT_NOTE } from "./repeat-note.ts";
 import type { ResourceExtensionPaths, ResourceLoader } from "./resource-loader.ts";
 import { exportSessionToJsonl } from "./session-export.ts";
 import {
@@ -789,7 +790,14 @@ export class AgentSession {
 				})
 			: undefined;
 
-		const content = hookResult?.content ?? result.content ?? [];
+		const given = hookResult?.content ?? result.content ?? [];
+		// Decipher-neural: the same call again with the same result says so (repeat-note.ts)
+		const repeated = isRepeatedCall(
+			this.messages,
+			{ id: toolCall.id, name: toolCall.name, args: toolCall.arguments },
+			given,
+		);
+		const content = repeated ? [...given, { type: "text" as const, text: REPEAT_NOTE }] : given;
 		// Runs after the extension hook so images injected or replaced by extensions are normalized too.
 		const resizeOptions = this._limitsModel()?.inputLimits?.images?.resize;
 		const normalizedContent = await normalizeToolResultImages(content, {
@@ -797,7 +805,7 @@ export class AgentSession {
 			...(resizeOptions ? { resizeOptions } : {}),
 		});
 
-		if (!hookResult && normalizedContent === content) {
+		if (!hookResult && !repeated && normalizedContent === content) {
 			return undefined;
 		}
 

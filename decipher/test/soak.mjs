@@ -90,7 +90,7 @@ function send(cmd) {
 
 // The engine decipher.mjs started: killed by its port, as a crash would end it.
 function killEngine() {
-	const ps = `Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match ' serve ' -and $_.CommandLine -match ' ${port} ' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force; $_.ProcessId }`;
+	const ps = `Get-CimInstance Win32_Process | Where-Object { $_.ProcessId -ne $PID -and $_.CommandLine -match ' serve ' -and $_.CommandLine -match ' ${port} ' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force; $_.ProcessId }`;
 	try {
 		return execFileSync("powershell", ["-NoProfile", "-Command", ps], { encoding: "utf8" }).trim();
 	} catch (e) {
