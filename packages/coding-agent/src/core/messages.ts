@@ -154,6 +154,34 @@ export function createCustomMessage(
  * - Compaction's generateSummary (for summarization)
  * - Custom extensions and tools
  */
+/**
+ * Decipher-neural: a line added to the end of every message the user wrote, as the model reads it (never shown, stored
+ * or summarized). A small model follows what its last answers did over what the system prompt said: after one answer
+ * worked out in its head it never called python again, and got 3 of 45 right in one session against 14 asked afresh
+ * (12/12). With the line on every turn it keeps its first level. Only a message with two numbers or more gets it: on
+ * questions of plain knowledge it sent the model off to run simulations nobody asked for. Empty: nothing is added.
+ */
+const hasSums = (text: string): boolean => (text.match(/\d+(?:\.\d+)?/g)?.length ?? 0) >= 2;
+
+export function withTurnReminder(messages: AgentMessage[], reminder: string | undefined): AgentMessage[] {
+	if (!reminder) return messages;
+	return messages.map((m) => {
+		if (m.role !== "user") return m;
+		const text =
+			typeof m.content === "string" ? m.content : m.content.map((c) => (c.type === "text" ? c.text : "")).join(" ");
+		if (!hasSums(text)) return m;
+		if (typeof m.content === "string") return { ...m, content: `${m.content}\n\n${reminder}` };
+		const last = m.content.findLastIndex((c) => c.type === "text");
+		if (last < 0) return m;
+		return {
+			...m,
+			content: m.content.map((c, i) =>
+				i === last && c.type === "text" ? { ...c, text: `${c.text}\n\n${reminder}` } : c,
+			),
+		};
+	});
+}
+
 export function convertToLlm(messages: AgentMessage[]): Message[] {
 	return messages
 		.map((m): Message | undefined => {

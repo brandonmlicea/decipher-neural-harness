@@ -32,9 +32,14 @@ more, for a training run, and is told so when one is stopped). On Windows the pr
 does: told only `C:/Users/...`, the model went to `/Users/...`, found nothing and searched the whole disk.
 
 **Its prompt:** Decipher-neural's own, in place of pi's (`systemPrompt` in the config; `--system-prompt` overrides it):
-read before editing, change only what was asked, run what you change, compute with python. Against pi's prompt, at effort
-Low: the same 22 of 24 chores, 27 against 19 of 90 deep-learning calculations (paired, p = 0.13: likely, not proven),
-and 500 tokens shorter.
+read before editing, change only what was asked, run what you change, stay inside the folder, compute with python. At
+effort Low: 23 of 24 chores (pi's prompt: 22 of 24), and 500 tokens shorter.
+
+**Every turn:** a message with two numbers or more ends, as the model reads it, with `turnReminder`: "Compute with python
+in the bash tool, not in your head." (never shown, stored or summarized; `DECIPHER_TURN_REMINDER=` turns it off). A small
+model follows its own last answers over the system prompt: after one sum done in its head it called python for none of 45
+calculations in a session, and got 5 right. With the line it calls python for nearly every one, and got 12 and 8 right in
+two such sessions. What is still wrong is the formula, not the sum: check the one it writes.
 
 **The engine:** set `DECIPHER_URL` (default `http://127.0.0.1:55821/v1`). To have the harness start the engine and
 restart it whenever it dies, also set `DECIPHER_ENGINE` (rsi-engine executable), `DECIPHER_MODEL` (.gguf),

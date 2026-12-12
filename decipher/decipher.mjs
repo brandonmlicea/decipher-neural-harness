@@ -46,11 +46,13 @@ if (effort !== "low" && effort !== "max") {
 }
 
 // Compaction fits the context in use, not only the pinned one: it starts while a whole answer still fits (five
-// sixteenths of the window, at most the longest answer and its margin) and keeps a quarter of the window verbatim. The
-// pinned 4096 and 8192 under an 8192 context kept everything, so nothing was ever compacted (12/11).
+// sixteenths of the window, at most the longest answer and its margin) and keeps about an eighth of the window verbatim
+// (pi counts 4 characters a token and a session full of numbers has 2.5, so "an eighth" is nearly a fifth; a quarter
+// left so little room that every other question compacted again). The pinned 4096 and 8192 under an 8192 context kept
+// everything, so nothing was ever compacted (12/11).
 const compaction = {
 	reserveTokens: Math.min(Math.ceil((context * 5) / 16), cfg.maxTokens + 4096),
-	keepRecentTokens: Math.min(cfg.compaction.keepRecentTokens, Math.floor(context / 4)),
+	keepRecentTokens: Math.min(cfg.compaction.keepRecentTokens, Math.floor(context / 8)),
 };
 
 // Decipher-neural's own system prompt in place of pi's, unless one is given (both measured: README, "Its prompt").
@@ -118,6 +120,9 @@ writeFileSync(
 const env = {};
 for (const k of cfg.envAllow) if (process.env[k] !== undefined) env[k] = process.env[k];
 for (const [k, v] of Object.entries(process.env)) if (k.startsWith("DECIPHER_")) env[k] = v;
+// The line the model reads at the end of every message of the user's (messages.ts withTurnReminder; README, "Over a long
+// session"). DECIPHER_TURN_REMINDER= (empty) turns it off.
+if (cfg.turnReminder && env.DECIPHER_TURN_REMINDER === undefined) env.DECIPHER_TURN_REMINDER = cfg.turnReminder;
 // A command given no limit of its own stops after this long (the model may ask for more: a training run).
 if (cfg.bashTimeoutSeconds && !env.DECIPHER_BASH_TIMEOUT) env.DECIPHER_BASH_TIMEOUT = String(cfg.bashTimeoutSeconds);
 Object.assign(env, { DECIPHER_CODING_AGENT_DIR: agentDir, PI_OFFLINE: "1", PI_SKIP_VERSION_CHECK: "1" });
