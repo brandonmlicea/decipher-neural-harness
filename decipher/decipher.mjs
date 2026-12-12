@@ -8,7 +8,8 @@
 // DECIPHER_MODEL and DECIPHER_TOKENIZER set (DECIPHER_ADAPTER optional), the harness starts the engine itself and
 // restarts it whenever it dies; the request retries (linear, then exponential, up to 100) cover the gap.
 import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { closeSync, existsSync, mkdirSync, openSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -43,8 +44,23 @@ if (effort !== "low" && effort !== "max") {
 	process.exit(2);
 }
 
-// The pinned agent directory: models.json and settings.json rewritten every run.
-const agentDir = join(homedir(), ".decipher-neural", "agent");
+// Compaction fits the context in use, not only the pinned one: it starts while a whole answer still fits (five
+// sixteenths of the window, at most the longest answer and its margin) and keeps a quarter of the window verbatim. The
+// pinned 4096 and 8192 under an 8192 context kept everything, so nothing was ever compacted (12/11).
+const compaction = {
+	reserveTokens: Math.min(Math.ceil((context * 5) / 16), cfg.maxTokens + 4096),
+	keepRecentTokens: Math.min(cfg.compaction.keepRecentTokens, Math.floor(context / 4)),
+};
+
+// Decipher-neural's own system prompt in place of pi's, unless one is given (both measured: README, "Its prompt").
+if (cfg.systemPrompt && !args.includes("--system-prompt")) args.unshift("--system-prompt", cfg.systemPrompt);
+
+// The pinned agent directory: models.json and settings.json rewritten every run. A run set up otherwise (another config,
+// URL or context) has a directory of its own, named by what differs, so two runs at once never read each other's files
+// (12/11: a test run rewrote a long run's) and the same setup always finds its own sessions again.
+const setup = [process.env.DECIPHER_CONFIG ? cfg : "", url, context];
+const pinned = !process.env.DECIPHER_CONFIG && url === cfg.url && context === cfg.contextWindow;
+const agentDir = join(homedir(), ".decipher-neural", pinned ? "agent" : `agent-${createHash("sha256").update(JSON.stringify(setup)).digest("hex").slice(0, 8)}`);
 mkdirSync(agentDir, { recursive: true });
 const sampling = { temperature: cfg.temperature, top_p: cfg.top_p, seed: cfg.seed };
 const off = { off: null, minimal: null, low: "low", medium: null, high: null, xhigh: null, max: "max" };
@@ -88,7 +104,7 @@ writeFileSync(
 			enabledModels: [`decipher-neural/${cfg.model}`],
 			// The harness's schedule is the only one: the SDK's own retries are off.
 			retry: { enabled: true, ...cfg.retry, provider: { maxRetries: 0 } },
-			compaction: { enabled: true, ...cfg.compaction },
+			compaction: { enabled: true, ...compaction },
 			enableAnalytics: false,
 			quietStartup: true,
 		},
@@ -103,8 +119,18 @@ for (const k of cfg.envAllow) if (process.env[k] !== undefined) env[k] = process
 for (const [k, v] of Object.entries(process.env)) if (k.startsWith("DECIPHER_")) env[k] = v;
 Object.assign(env, { DECIPHER_CODING_AGENT_DIR: agentDir, PI_OFFLINE: "1", PI_SKIP_VERSION_CHECK: "1" });
 
-// The engine, when the harness is told where it is: started if nothing answers, restarted whenever it dies.
+// The engine, when the harness is told where it is: started if nothing answers, restarted whenever it dies. What it
+// says goes to ~/.decipher-neural/engine.log (the last 5 MB or so), so a failure can be read afterwards.
 let engine;
+const engineLog = join(homedir(), ".decipher-neural", "engine.log");
+function openLog() {
+	try {
+		if (existsSync(engineLog) && statSync(engineLog).size > 5_000_000) renameSync(engineLog, `${engineLog}.1`);
+		return openSync(engineLog, "a");
+	} catch {
+		return "ignore";
+	}
+}
 let stopping = false;
 async function healthy() {
 	try {
@@ -123,14 +149,20 @@ function startEngine() {
 		if (process.env.DECIPHER_HEAD_CPU !== "0") engineEnv.RSI_HEAD_CPU = "1";
 	}
 	if (process.env.DECIPHER_ADAPTER) engineEnv.RSI_LORA = process.env.DECIPHER_ADAPTER;
+	// DECIPHER_THREADS=<n>: the processor threads the engine may use (a shared computer; all of them by default)
+	if (process.env.DECIPHER_THREADS) engineEnv.RAYON_NUM_THREADS = process.env.DECIPHER_THREADS;
+	// NVRTC ships beside the engine; only the engine is told where (the allowed environment leaves LD_LIBRARY_PATH out)
+	if (process.platform !== "win32") engineEnv.LD_LIBRARY_PATH = [dirname(process.env.DECIPHER_ENGINE), process.env.LD_LIBRARY_PATH].filter(Boolean).join(":");
+	const log = openLog();
 	engine = spawn(
 		process.env.DECIPHER_ENGINE,
 		["serve", process.env.DECIPHER_MODEL, process.env.DECIPHER_TOKENIZER, String(e.port), String(sparse ? 2097152 : Number(process.env.DECIPHER_CONTEXT) || e.context)],
-		{ env: engineEnv, stdio: "ignore", windowsHide: true },
+		{ env: engineEnv, stdio: ["ignore", "ignore", log], windowsHide: true },
 	);
+	if (log !== "ignore") closeSync(log);
 	engine.on("exit", (code) => {
 		engine = undefined;
-		if (!stopping) console.error(`decipher: the engine ended (${code}); restarting it`);
+		if (!stopping) console.error(`decipher: the engine ended (${code}); restarting it (${engineLog})`);
 	});
 }
 if (process.env.DECIPHER_ENGINE && process.env.DECIPHER_MODEL && process.env.DECIPHER_TOKENIZER) {

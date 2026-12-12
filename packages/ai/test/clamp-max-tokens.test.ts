@@ -59,10 +59,16 @@ describe("clampMaxTokensToContext", () => {
 		);
 	});
 
-	it("keeps only the fixed 4096 margin for small windows", () => {
+	it("keeps a sixteenth of a small window as the margin", () => {
 		expect(clampMaxTokensToContext(modelWith(32_768, 32_768), contextWithInput(20_000), 32_768)).toBe(
-			32_768 - 20_000 - 4096,
+			32_768 - 20_000 - 2048,
 		);
+	});
+
+	it("leaves an 8k window room to answer up to its compaction threshold", () => {
+		// 12/11: with a flat 4096 margin this was 1 token, and the session never recovered.
+		expect(clampMaxTokensToContext(modelWith(8192, 8192), contextWithInput(4200), 8192)).toBe(8192 - 4200 - 512);
+		expect(clampMaxTokensToContext(modelWith(8192, 8192), contextWithInput(5632), 8192)).toBeGreaterThanOrEqual(2048);
 	});
 
 	it("sends 1 token when the input already exceeds the window", () => {

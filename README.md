@@ -11,9 +11,10 @@ node decipher/decipher.mjs --effort low -p "Why does my loss go NaN at step 400?
 
 **Effort:** two levels only, `low` (thinking capped) and `max` (unlimited thinking, the default).
 
-**Same environment every run:** `decipher/decipher.config.json` is the single pinned config: URL, sampling
+**Same environment every run:** `decipher/decipher.config.json` is the single pinned config: URL, system prompt, sampling
 (temperature 0.6, top_p 0.95, seed 0), context, retries, compaction and the allowed environment variables. Every run
-rewrites `~/.decipher-neural/agent/{models,settings}.json` from it, so your own pi settings never leak in. Only the
+rewrites `~/.decipher-neural/agent/{models,settings}.json` from it, so your own pi settings never leak in; a run set up
+otherwise (another config, URL or context) has a folder of its own, so two at once never mix. Only the
 allowed environment variables reach the harness and the tools it runs. Built-in providers are not loaded; Decipher-neural
 is the only model. It runs offline (no update checks, no model catalogue).
 
@@ -21,11 +22,22 @@ is the only model. It runs offline (no update checks, no model catalogue).
 connections, timeouts, 429/5xx/503, empty or malformed replies, and streams cut short. A context-length error is not
 retried; compaction handles it.
 
+**Long sessions in a small context:** an answer's limit and the compaction are sized from the context in use. pi keeps a
+flat 4,096 tokens from every answer; in an 8,192 context that left answers one token long once a session passed half of
+it, and the model then copied its own broken answers (5 of 71 right over 3.6 hours). Here the margin is a sixteenth of a
+small window, and compaction starts while a whole answer still fits, keeping a quarter of the window word for word.
+
+**Its prompt:** Decipher-neural's own, in place of pi's (`systemPrompt` in the config; `--system-prompt` overrides it):
+read before editing, change only what was asked, run what you change, compute with python. Against pi's prompt, at effort
+Low: the same 22 of 24 chores, 27 against 19 of 90 deep-learning calculations (paired, p = 0.13: likely, not proven),
+and 500 tokens shorter.
+
 **The engine:** set `DECIPHER_URL` (default `http://127.0.0.1:55821/v1`). To have the harness start the engine and
 restart it whenever it dies, also set `DECIPHER_ENGINE` (rsi-engine executable), `DECIPHER_MODEL` (.gguf),
 `DECIPHER_TOKENIZER` (tokenizer.json) and optionally `DECIPHER_ADAPTER`. `DECIPHER_DEVICE` (`auto`, the default: the
 card when it has room, else the processor; or `gpu`, `cpu`) chooses where it runs; on a computer without an NVIDIA
 driver use `cpu`, and a smaller `DECIPHER_CONTEXT` (e.g. 8192: the processor keeps the cache in its own memory).
+`DECIPHER_THREADS` limits the processor threads it uses. What it says goes to `~/.decipher-neural/engine.log`.
 
 **2M context:** set `DECIPHER_SPARSE` to the engine's sparse-attention config (recompute mode). The engine the harness
 starts then serves a 2,097,152-token context: every head attends to sinks and a recent window, a few selector heads
@@ -35,7 +47,10 @@ measured at 2M, the output head then runs on the processor (`DECIPHER_HEAD_CPU=0
 
 **Check it:** `node decipher/test/mock-engine.mjs 55899 retry 6` stands in for an engine that fails six times in
 different ways. Run against it with `DECIPHER_CONFIG=decipher/test/test.config.json node decipher/decipher.mjs -p "Run
-echo hi with bash."` to see the linear-then-doubling waits, the pinned sampling and a tool call. Upstream tests that use
+echo hi with bash."` to see the linear-then-doubling waits, the pinned sampling and a tool call. With the real model:
+`node decipher/test/tasks.mjs <out>` gives it 12 small chores, each in a fresh folder and checked exactly (files read,
+edited, moved, a bug fixed, a diverging run's config repaired), and `node decipher/test/soak.mjs <problems.jsonl> <out>
+<hours> --kill-every 60` runs one session for hours, killing the engine on purpose. Upstream tests that use
 pi's built-in providers or the `.pi` folder fail by design in this fork.
 
 MIT, as pi: Copyright (c) 2026 Earendil Inc.; Decipher-neural changes Copyright (c) 2026 the Decipher-neural authors.

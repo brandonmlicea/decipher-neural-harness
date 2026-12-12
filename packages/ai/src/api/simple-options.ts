@@ -22,14 +22,23 @@ const CONTEXT_SAFETY_RATIO = 0.15;
 const MIN_OUTPUT_WITH_RATIO_MARGIN = 32768;
 const MIN_MAX_TOKENS = 1;
 
+// Decipher-neural: the fixed margin scales with a small window (a sixteenth of it, at most 4096). A flat 4096 is half of
+// an 8k window: the output limit fell by each turn's length to 1 token once the prompt passed 4096, every later answer
+// was one token, and the session copied its own broken answers from then on (an 8-hour run, 12/11). A prompt counted too
+// low costs nothing here: the local engine fits the answer to the room it has.
+function contextSafetyTokens(contextWindow: number): number {
+	return Math.min(CONTEXT_SAFETY_TOKENS, Math.floor(contextWindow / 16));
+}
+
 /** Fit maxTokens into the context window, leaving room for the input being counted higher than estimated. */
 export function clampMaxTokensToContext(model: Model<Api>, context: TranscriptContext, maxTokens: number): number {
 	if (model.contextWindow <= 0) return Math.max(MIN_MAX_TOKENS, maxTokens);
 	const input = estimateContextTokens(context).tokens;
-	const margin = Math.max(CONTEXT_SAFETY_TOKENS, Math.ceil(input * CONTEXT_SAFETY_RATIO));
+	const fixed = contextSafetyTokens(model.contextWindow);
+	const margin = Math.max(fixed, Math.ceil(input * CONTEXT_SAFETY_RATIO));
 	let room = model.contextWindow - input - margin;
 	if (room < MIN_OUTPUT_WITH_RATIO_MARGIN) {
-		room = Math.min(MIN_OUTPUT_WITH_RATIO_MARGIN, model.contextWindow - input - CONTEXT_SAFETY_TOKENS);
+		room = Math.min(MIN_OUTPUT_WITH_RATIO_MARGIN, model.contextWindow - input - fixed);
 	}
 	return Math.min(maxTokens, Math.max(MIN_MAX_TOKENS, room));
 }

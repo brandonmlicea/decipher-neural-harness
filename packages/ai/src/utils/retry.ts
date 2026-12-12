@@ -181,6 +181,8 @@ const RETRYABLE_PROVIDER_ERROR_PATTERN = buildProviderErrorPattern([
 	"unexpected end of json",
 	"is not valid json",
 	"empty response",
+	// the openai package's own words for it ("Error reading response: malformed server-sent event JSON.")
+	"error reading response",
 
 	// Sign in with ChatGPT: usage or user data temporarily unavailable. Usage
 	// failures can arrive mid-stream without an HTTP 503 in the message.

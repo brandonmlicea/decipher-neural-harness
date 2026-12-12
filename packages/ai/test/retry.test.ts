@@ -27,6 +27,16 @@ describe("provider retry classification", () => {
 		},
 	);
 
+	// Decipher-neural: what its local engine's replies look like when it dies mid-answer.
+	it.each([
+		"Error reading response: malformed server-sent event JSON.",
+		"Unexpected end of JSON input",
+		"terminated: Response does not match the HTTP/1.1 protocol (Invalid EOF state)",
+		"Connection error.: connect ECONNREFUSED 127.0.0.1:55821",
+	])("retries a reply the local engine left unfinished: %s", (errorMessage) => {
+		expect(isRetryableAssistantError(fauxAssistantMessage("", { stopReason: "error", errorMessage }))).toBe(true);
+	});
+
 	it("does not match a generic connection limit", () => {
 		expect(
 			isRetryableAssistantError(

@@ -9,7 +9,7 @@
 	"top_p": 0.95,
 	"seed": 0,
 	"retry": { "maxRetries": 8, "linearRetries": 3, "baseDelayMs": 50, "maxAgentDelayMs": 2000 },
-	"compaction": { "reserveTokens": 4096, "keepRecentTokens": 8192 },
+	"compaction": { "keepRecentTokens": 8192 },
 	"engine": { "port": 55899, "batch": 4, "context": 32768, "watchSeconds": 5 },
 	"envAllow": ["PATH", "Path", "PATHEXT", "SYSTEMROOT", "SystemRoot", "WINDIR", "COMSPEC", "HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "TEMP", "TMP", "TERM"]
 }
