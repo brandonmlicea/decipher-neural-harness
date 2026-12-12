@@ -10,6 +10,7 @@
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
+import { connect } from "node:net";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -140,6 +141,21 @@ async function healthy() {
 		return false;
 	}
 }
+// An engine writing an answer serves nothing else, /health included: one that is listening is busy, not dead. A second
+// one started beside it would load the whole model only to find the port taken (12/12: every 5 seconds, on a full card).
+function listening() {
+	const { hostname, port } = new URL(url);
+	return new Promise((done) => {
+		const s = connect({ host: hostname, port: Number(port) || 80 });
+		const end = (up) => {
+			s.destroy();
+			done(up);
+		};
+		s.setTimeout(3000, () => end(true));
+		s.on("connect", () => end(true));
+		s.on("error", () => end(false));
+	});
+}
 function startEngine() {
 	const e = cfg.engine;
 	const engineEnv = { ...env, RSI_DEVICE: device, RSI_BATCH: String(e.batch), RSI_PREALLOC: "1" };
@@ -166,9 +182,18 @@ function startEngine() {
 	});
 }
 if (process.env.DECIPHER_ENGINE && process.env.DECIPHER_MODEL && process.env.DECIPHER_TOKENIZER) {
-	if (!(await healthy())) startEngine();
+	const needed = async () => !(await healthy()) && !(await listening());
+	if (await needed()) startEngine();
+	// one look at a time: a slow one must not overlap the next and start two
+	let looking = false;
 	setInterval(async () => {
-		if (!stopping && !engine && !(await healthy())) startEngine();
+		if (stopping || engine || looking) return;
+		looking = true;
+		try {
+			if ((await needed()) && !stopping && !engine) startEngine();
+		} finally {
+			looking = false;
+		}
 	}, cfg.engine.watchSeconds * 1000).unref();
 }
 

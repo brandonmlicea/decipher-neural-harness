@@ -37,7 +37,9 @@ restart it whenever it dies, also set `DECIPHER_ENGINE` (rsi-engine executable),
 `DECIPHER_TOKENIZER` (tokenizer.json) and optionally `DECIPHER_ADAPTER`. `DECIPHER_DEVICE` (`auto`, the default: the
 card when it has room, else the processor; or `gpu`, `cpu`) chooses where it runs; on a computer without an NVIDIA
 driver use `cpu`, and a smaller `DECIPHER_CONTEXT` (e.g. 8192: the processor keeps the cache in its own memory).
-`DECIPHER_THREADS` limits the processor threads it uses. What it says goes to `~/.decipher-neural/engine.log`.
+`DECIPHER_THREADS` limits the processor threads it uses. What it says goes to `~/.decipher-neural/engine.log`. Several
+sessions share one engine, each answer in turn: an engine too busy to answer a health check is left alone, and one is
+started only when nothing listens on its port (`node decipher/test/busy.mjs` checks both).
 
 **2M context:** set `DECIPHER_SPARSE` to the engine's sparse-attention config (recompute mode). The engine the harness
 starts then serves a 2,097,152-token context: every head attends to sinks and a recent window, a few selector heads
