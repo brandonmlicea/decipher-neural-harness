@@ -200,7 +200,13 @@ export function buildSystemPromptSections(input: BuildSystemPromptOptions): Syst
 	}
 	// Some models (Qwen4) reason far less on agent turns when the prompt does not name them.
 	if (model) promptSections.model = renderModel(model);
-	promptSections.cwd = cwd.replace(/\\/g, "/");
+	// Decipher-neural: on Windows, the folder as Git Bash names it too. From "C:/Users/..." alone the model went to
+	// "/Users/...", found nothing there and searched the whole disk for its own folder (12/12).
+	const shownCwd = cwd.replace(/\\/g, "/");
+	const drive = /^([A-Za-z]):\//.exec(shownCwd);
+	promptSections.cwd = drive
+		? `${shownCwd}\nIn bash it is /${drive[1].toLowerCase()}${shownCwd.slice(2)}. Commands start there: use relative paths.`
+		: shownCwd;
 	for (const [name, content] of Object.entries(customSections)) {
 		if (content) promptSections[name] = content;
 	}

@@ -118,6 +118,8 @@ writeFileSync(
 const env = {};
 for (const k of cfg.envAllow) if (process.env[k] !== undefined) env[k] = process.env[k];
 for (const [k, v] of Object.entries(process.env)) if (k.startsWith("DECIPHER_")) env[k] = v;
+// A command given no limit of its own stops after this long (the model may ask for more: a training run).
+if (cfg.bashTimeoutSeconds && !env.DECIPHER_BASH_TIMEOUT) env.DECIPHER_BASH_TIMEOUT = String(cfg.bashTimeoutSeconds);
 Object.assign(env, { DECIPHER_CODING_AGENT_DIR: agentDir, PI_OFFLINE: "1", PI_SKIP_VERSION_CHECK: "1" });
 
 // The engine, when the harness is told where it is: started if nothing answers, restarted whenever it dies. What it

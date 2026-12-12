@@ -11,6 +11,7 @@
 	"seed": 0,
 	"retry": { "maxRetries": 100, "linearRetries": 10, "baseDelayMs": 1000, "maxAgentDelayMs": 300000 },
 	"compaction": { "keepRecentTokens": 8192, "comment": "at most; the launcher sizes both it and the reserve from the context in use" },
+	"bashTimeoutSeconds": 120,
 	"engine": { "port": 55821, "batch": 1, "context": 32768, "watchSeconds": 5, "comment": "batch 1: the engine streams only one at a time" },
 	"envAllow": [
 		"PATH", "Path", "PATHEXT", "SYSTEMROOT", "SystemRoot", "WINDIR", "COMSPEC", "HOME", "USERPROFILE", "HOMEDRIVE", "HOMEPATH",

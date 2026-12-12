@@ -37,9 +37,24 @@ function resolveTimeoutMs(timeout: number | undefined): number | undefined {
 	return timeoutMs;
 }
 
+/**
+ * Decipher-neural: the limit, in seconds, of a command given none (DECIPHER_BASH_TIMEOUT, set by the launcher from its
+ * config). Without one, a command that waits for input or searches a whole disk holds the session for good (12/12).
+ */
+function defaultTimeoutSeconds(): number | undefined {
+	const seconds = Number(process.env.DECIPHER_BASH_TIMEOUT);
+	return Number.isFinite(seconds) && seconds > 0 ? seconds : undefined;
+}
+
 const bashSchema = Type.Object({
 	command: Type.String({ description: "Shell command to execute" }),
-	timeout: Type.Optional(Type.Number({ description: "Timeout in seconds (optional, no default timeout)" })),
+	timeout: Type.Optional(
+		Type.Number({
+			description: defaultTimeoutSeconds()
+				? `Timeout in seconds (optional, ${defaultTimeoutSeconds()} without one: give a longer one for a training run)`
+				: "Timeout in seconds (optional, no default timeout)",
+		}),
+	),
 });
 
 export const bashToolSystemPromptContribution = {
@@ -305,6 +320,7 @@ export function createShellToolDefinition(
 			onUpdate?,
 			ctx?: ExtensionContext,
 		) {
+			const limit = timeout ?? defaultTimeoutSeconds();
 			const resolvedCommand = commandPrefix ? `${commandPrefix}\n${command}` : command;
 			const spawnContext = resolveSpawnContext(
 				resolvedCommand,
@@ -409,7 +425,7 @@ export function createShellToolDefinition(
 					const result = await ops.exec(spawnContext.command, spawnContext.cwd, {
 						onData: handleData,
 						signal,
-						timeout,
+						timeout: limit,
 						env: spawnContext.env,
 					});
 					exitCode = result.exitCode;
@@ -422,6 +438,7 @@ export function createShellToolDefinition(
 					if (err instanceof Error && err.message.startsWith("timeout:")) {
 						const timeoutSecs = err.message.split(":")[1];
 						let status = `Command timed out after ${timeoutSecs} seconds`;
+						if (timeout === undefined) status += " (the default: give a longer timeout if it needs one)";
 						if (err instanceof ShellTimeoutError && err.shellExit) {
 							// Both facts matter: the command's real result, and that its background processes
 							// were still writing output when the timeout hit (#11613).

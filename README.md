@@ -27,6 +27,10 @@ flat 4,096 tokens from every answer; in an 8,192 context that left answers one t
 it, and the model then copied its own broken answers (5 of 71 right over 3.6 hours). Here the margin is a sixteenth of a
 small window, and compaction starts while a whole answer still fits, keeping a quarter of the window word for word.
 
+**Commands end:** a shell command given no limit stops after 120 seconds (`bashTimeoutSeconds`; the model may ask for
+more, for a training run, and is told so when one is stopped). On Windows the prompt also names the folder as Git Bash
+does: told only `C:/Users/...`, the model went to `/Users/...`, found nothing and searched the whole disk.
+
 **Its prompt:** Decipher-neural's own, in place of pi's (`systemPrompt` in the config; `--system-prompt` overrides it):
 read before editing, change only what was asked, run what you change, compute with python. Against pi's prompt, at effort
 Low: the same 22 of 24 chores, 27 against 19 of 90 deep-learning calculations (paired, p = 0.13: likely, not proven),
