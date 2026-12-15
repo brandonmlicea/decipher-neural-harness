@@ -4,7 +4,7 @@
 // a problem, so the harness's engine restart and its retries are exercised under real work, and the session's
 // compaction as its context fills.
 //
-//   node soak.mjs <problems.jsonl> <out dir> <hours> [--kill-every 60] [--effort low|max] [--task-minutes 40]
+//   node soak.mjs <problems.jsonl> <out dir> <hours> [--kill-every 60] [--task-minutes 40]
 //                 [--fresh] [--count n] [-- pi arguments ...]
 //
 // --fresh: a new session for every problem (the harness and the model on single questions, not a long run); --count: stop
@@ -35,7 +35,7 @@ const effort = opt("--effort", "low");
 const count = Number(opt("--count", "0")) || Number.POSITIVE_INFINITY;
 const taskLimit = Number(opt("--task-minutes", "40")) * 60_000;
 if (!problemsPath || !out || !(hours > 0)) {
-	console.error("node soak.mjs <problems.jsonl> <out dir> <hours> [--kill-every 60] [--effort low|max] [--task-minutes 40]");
+	console.error("node soak.mjs <problems.jsonl> <out dir> <hours> [--kill-every 60] [--task-minutes 40]");
 	process.exit(2);
 }
 mkdirSync(join(out, "work"), { recursive: true });

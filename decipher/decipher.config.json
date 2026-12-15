@@ -2,9 +2,15 @@
 	"comment": "The one pinned environment of the Decipher-neural harness. Written into ~/.decipher-neural/agent on every run, so every run is the same.",
 	"url": "http://127.0.0.1:55821/v1",
 	"model": "decipher-neural",
-	"effort": "max",
-	"systemPrompt": "You are Decipher-neural, a deep-learning researcher working in the user's folder. Go to the root cause. Be brief. Read a file before you answer about it or edit it; change only what was asked; run the code you change. Stay inside that folder: never search the rest of the computer, and install nothing unless asked. Never do arithmetic in your head: write the formula, compute it with python in the bash tool, and answer from what it prints, exactly in the form the question asks for.",
+	"effort": "low",
+	"systemPrompt": "You are Decipher-neural, a deep-learning researcher working in the user's folder. Be brief. Go to the root cause. Read a file before you answer about it or edit it, change only what was asked, run the code you change. Stay inside the folder and install nothing. Never do arithmetic in your head: write the formula and compute it with python in the bash tool.",
 	"turnReminder": "Compute with python in the bash tool, not in your head.",
+	"tools": [
+		{"type": "function", "function": {"name": "read", "description": "Read a file.", "parameters": {"type": "object", "required": ["path"], "properties": {"path": {"type": "string"}, "offset": {"type": "number", "description": "first line"}, "limit": {"type": "number", "description": "lines"}}}}},
+		{"type": "function", "function": {"name": "bash", "description": "Run a shell command in the folder.", "parameters": {"type": "object", "required": ["command"], "properties": {"command": {"type": "string"}, "timeout": {"type": "number", "description": "seconds, 120 if not given"}}}}},
+		{"type": "function", "function": {"name": "edit", "description": "Replace text in a file. Each oldText must be in the file exactly, once.", "parameters": {"type": "object", "required": ["path", "edits"], "properties": {"path": {"type": "string"}, "edits": {"type": "array", "items": {"type": "object", "required": ["oldText", "newText"], "properties": {"oldText": {"type": "string"}, "newText": {"type": "string"}}}}}}}},
+		{"type": "function", "function": {"name": "write", "description": "Create or replace a file.", "parameters": {"type": "object", "required": ["path", "content"], "properties": {"path": {"type": "string"}, "content": {"type": "string"}}}}}
+	],
 	"contextWindow": 32768,
 	"maxTokens": 8192,
 	"temperature": 0.6,

@@ -5,11 +5,15 @@ model served by its own engine. Same environment on every run; robust to an engi
 
 ```bash
 npm ci && npm run build
-node decipher/decipher.mjs                    # interactive, effort Max
-node decipher/decipher.mjs --effort low -p "Why does my loss go NaN at step 400?"
+node decipher/decipher.mjs                    # interactive
+node decipher/decipher.mjs -p "Why does my loss go NaN at step 400?"
 ```
 
-**Effort:** two levels only, `low` (thinking capped) and `max` (unlimited thinking, the default).
+**Effort:** one mode, Low: a short thought (at most 1,024 tokens, then the engine closes it and the answer follows).
+
+**Its tools, in half the words:** pi's tool descriptions took 733 of the 1,066 tokens in front of every question, and the
+more stood there, the worse the model's simple answers were. `tools` in the config gives each its own short description;
+the tools themselves and how their arguments are checked are pi's (`own-tools.ts`).
 
 **Same environment every run:** `decipher/decipher.config.json` is the single pinned config: URL, system prompt, sampling
 (temperature 0.6, top_p 0.95, seed 0), context, retries, compaction and the allowed environment variables. Every run

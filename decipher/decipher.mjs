@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // The Decipher-neural harness: pi, for Decipher-neural only, in the same environment every run.
 //
-//   decipher [--effort low|max] [pi arguments ...]
+//   decipher [pi arguments ...]
 //
 // Every run writes the pinned config (decipher.config.json) into ~/.decipher-neural/agent, passes only the allowed
 // environment variables on, and talks to one model: Decipher-neural on its local engine. With DECIPHER_ENGINE,
@@ -30,7 +30,7 @@ if (!["gpu", "cpu", "auto"].includes(device)) {
 	process.exit(2);
 }
 
-// --effort low|max (the only two levels); everything else goes to pi unchanged.
+// One mode: Low, a short thought (the goal, 12/14: no Max). --effort low is accepted; everything else goes to pi unchanged.
 const args = process.argv.slice(2);
 let effort = cfg.effort;
 for (let i = 0; i < args.length; i++) {
@@ -40,8 +40,8 @@ for (let i = 0; i < args.length; i++) {
 		i--;
 	}
 }
-if (effort !== "low" && effort !== "max") {
-	console.error(`decipher: effort is low or max, not ${effort}`);
+if (effort !== "low") {
+	console.error(`decipher: there is one effort, low, not ${effort}`);
 	process.exit(2);
 }
 
@@ -123,6 +123,8 @@ for (const [k, v] of Object.entries(process.env)) if (k.startsWith("DECIPHER_"))
 // The line the model reads at the end of every message of the user's (messages.ts withTurnReminder; README, "Over a long
 // session"). DECIPHER_TURN_REMINDER= (empty) turns it off.
 if (cfg.turnReminder && env.DECIPHER_TURN_REMINDER === undefined) env.DECIPHER_TURN_REMINDER = cfg.turnReminder;
+// The tools as the model reads them, shorter than pi's own words for them (own-tools.ts).
+if (cfg.tools) env.DECIPHER_TOOLS = JSON.stringify(cfg.tools);
 // A command given no limit of its own stops after this long (the model may ask for more: a training run).
 if (cfg.bashTimeoutSeconds && !env.DECIPHER_BASH_TIMEOUT) env.DECIPHER_BASH_TIMEOUT = String(cfg.bashTimeoutSeconds);
 Object.assign(env, { DECIPHER_CODING_AGENT_DIR: agentDir, PI_OFFLINE: "1", PI_SKIP_VERSION_CHECK: "1" });

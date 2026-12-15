@@ -14,6 +14,7 @@ import { createToolNameMatcher } from "./mcp-servers.ts";
 import { convertToLlm, withTurnReminder } from "./messages.ts";
 import { findInitialModel } from "./model-resolver.ts";
 import { ModelRuntime } from "./model-runtime.ts";
+import { withOwnTools } from "./own-tools.ts";
 import type { ResourceLoader } from "./resource-loader.ts";
 import { DefaultResourceLoader } from "./resource-loader.ts";
 import { getDefaultSessionDir, SessionManager } from "./session-manager.ts";
@@ -371,7 +372,8 @@ export async function createAgentSession(options: CreateAgentSessionOptions = {}
 			);
 		};
 	};
-	const transformProviderPayload = async (payload: unknown) => {
+	const transformProviderPayload = async (given: unknown) => {
+		const payload = withOwnTools(given, process.env.DECIPHER_TOOLS);
 		const runner = extensionRunnerRef.current;
 		if (!runner?.hasHandlers("before_provider_request")) return payload;
 		return runner.emitBeforeProviderRequest(payload);

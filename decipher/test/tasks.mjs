@@ -3,7 +3,7 @@
 // files read, edited, created, moved, a bug found and fixed, a script written. It measures the harness and the model
 // together (the system prompt, the tools, the effort), so a change to either is judged on work, not on one answer.
 //
-//   node tasks.mjs <out dir> [--effort low|max] [--seeds 1] [--only name,name] [--minutes 6] [-- pi arguments ...]
+//   node tasks.mjs <out dir> [--seeds 1] [--only name,name] [--minutes 6] [-- pi arguments ...]
 //
 // The engine is the one DECIPHER_URL names, or the one decipher.mjs starts (DECIPHER_ENGINE ...). One line a run in
 // <out>/tasks.jsonl (task, seed, ok, seconds, the printed answer); a summary at the end. Needs python on the PATH.
@@ -18,7 +18,7 @@ const split = argv.indexOf("--");
 const piArgs = split >= 0 ? argv.splice(split).slice(1) : [];
 const opt = (name, dflt) => (argv.includes(name) ? argv[argv.indexOf(name) + 1] : dflt);
 if (!argv[0] || argv[0].startsWith("--")) {
-	console.error("node tasks.mjs <out dir> [--effort low|max] [--seeds 1] [--only name,name] [--minutes 6] [-- pi arguments ...]");
+	console.error("node tasks.mjs <out dir> [--seeds 1] [--only name,name] [--minutes 6] [-- pi arguments ...]");
 	process.exit(2);
 }
 const out = resolve(argv[0]);

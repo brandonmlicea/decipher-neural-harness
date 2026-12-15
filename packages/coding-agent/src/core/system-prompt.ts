@@ -199,7 +199,8 @@ export function buildSystemPromptSections(input: BuildSystemPromptOptions): Syst
 		if (skillsPrompt) promptSections.skills = skillsPrompt;
 	}
 	// Some models (Qwen4) reason far less on agent turns when the prompt does not name them.
-	if (model) promptSections.model = renderModel(model);
+	// Decipher-neural: there is one model, and it need not be told which (own-tools.ts)
+	if (model && !process.env.DECIPHER_TOOLS) promptSections.model = renderModel(model);
 	// Decipher-neural: on Windows, the folder as Git Bash names it too. From "C:/Users/..." alone the model went to
 	// "/Users/...", found nothing there and searched the whole disk for its own folder (12/12).
 	const shownCwd = cwd.replace(/\\/g, "/");
