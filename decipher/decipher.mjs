@@ -174,6 +174,8 @@ function startEngine() {
 		if (process.env.DECIPHER_HEAD_CPU !== "0") engineEnv.RSI_HEAD_CPU = "1";
 	}
 	if (process.env.DECIPHER_ADAPTER) engineEnv.RSI_LORA = process.env.DECIPHER_ADAPTER;
+	// DECIPHER_HEADS=<heads.gguf>: the model's prediction heads; the text is the model's own, written sooner
+	if (process.env.DECIPHER_HEADS) engineEnv.RSI_HEADS = process.env.DECIPHER_HEADS;
 	// DECIPHER_THREADS=<n>: the processor threads the engine may use (a shared computer; all of them by default)
 	if (process.env.DECIPHER_THREADS) engineEnv.RAYON_NUM_THREADS = process.env.DECIPHER_THREADS;
 	// NVRTC ships beside the engine; only the engine is told where (the allowed environment leaves LD_LIBRARY_PATH out)
