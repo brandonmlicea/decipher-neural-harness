@@ -46,7 +46,7 @@ calculations in a session, and got 5 right. With the line it calls python for ne
 two such sessions. What is still wrong is the formula, not the sum: check the one it writes.
 
 **The engine:** set `DECIPHER_URL` (default `http://127.0.0.1:55821/v1`). To have the harness start the engine and
-restart it whenever it dies, also set `DECIPHER_ENGINE` (rsi-engine executable), `DECIPHER_MODEL` (.gguf),
+restart it whenever it dies, also set `DECIPHER_ENGINE` (the decipher-engine executable), `DECIPHER_MODEL` (.gguf),
 `DECIPHER_TOKENIZER` (tokenizer.json) and optionally `DECIPHER_ADAPTER`. `DECIPHER_DEVICE` (`auto`, the default: the
 card when it has room, else the processor; or `gpu`, `cpu`) chooses where it runs; on a computer without an NVIDIA
 driver use `cpu`, and a smaller `DECIPHER_CONTEXT` (e.g. 8192: the processor keeps the cache in its own memory).

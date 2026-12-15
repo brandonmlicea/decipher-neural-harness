@@ -14,7 +14,7 @@
 // DECIPHER_ENGINE, DECIPHER_MODEL, DECIPHER_TOKENIZER (DECIPHER_ADAPTER, DECIPHER_DEVICE, DECIPHER_CONTEXT,
 // DECIPHER_THREADS as for any run). Written as it goes: <out>/answers.jsonl (a line a problem: id, start, seconds, the
 // answer's text, retries and compactions during it, whether the engine was killed during it, timed out) and
-// <out>/events.jsonl. Scored afterwards by neural-rsi/spec/soak_score.py.
+// <out>/events.jsonl. Scored afterwards by decipher-neural-research's soak scorer.
 import { spawn, execFileSync } from "node:child_process";
 import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
